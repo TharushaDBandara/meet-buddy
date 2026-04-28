@@ -7,7 +7,7 @@ const TABS = ['QR Scanner', 'Manual Entry', 'Attendee List']
 
 function ScannerTab({ eventId }) {
   const [result, setResult] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const processingRef = useRef(false)
   const scannerRef = useRef(null)
   const mountedRef = useRef(false)
 
@@ -24,8 +24,8 @@ function ScannerTab({ eventId }) {
 
     scanner.render(
       async (decodedText) => {
-        if (loading) return
-        setLoading(true)
+        if (processingRef.current) return
+        processingRef.current = true
         try {
           const { data } = await scanQr(decodedText)
           setResult({ type: 'success', message: data.message || `✅ Attendance marked for ${data.user_name ?? 'user'}` })
@@ -34,7 +34,7 @@ function ScannerTab({ eventId }) {
           const isAlready = typeof detail === 'string' && detail.toLowerCase().includes('already')
           setResult({ type: isAlready ? 'warning' : 'error', message: detail })
         } finally {
-          setLoading(false)
+          processingRef.current = false
         }
       },
       () => {}
@@ -43,7 +43,7 @@ function ScannerTab({ eventId }) {
     return () => {
       scanner.clear().catch(() => {})
     }
-  }, [eventId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [eventId])
 
   const reset = () => setResult(null)
 

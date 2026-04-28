@@ -41,6 +41,7 @@ function ScannerTab({ eventId }) {
     )
 
     return () => {
+      mountedRef.current = false
       scanner.clear().catch(() => {})
     }
   }, [eventId])
@@ -83,7 +84,10 @@ function ManualTab({ eventId }) {
     setResult(null)
     try {
       const { data } = await manualAttendance(eventId, identifier.trim())
-      setResult({ type: 'success', message: data.message || `✅ Attendance marked for ${data.user_name ?? 'user'}` })
+      // API returns a list of AttendeeOut objects
+      const attendees = Array.isArray(data) ? data : [data]
+      const names = attendees.map((a) => a.name).filter(Boolean).join(', ')
+      setResult({ type: 'success', message: `✅ Attendance marked for ${names || 'user(s)'}` })
       setIdentifier('')
     } catch (err) {
       const detail = err.response?.data?.detail ?? 'Not found.'
